@@ -1,5 +1,6 @@
 package dev.ignis.vssupcannonfix.mixin.client;
 
+import com.mojang.logging.LogUtils;
 import dev.ignis.vssupcannonfix.VSUtils;
 import net.mehvahdjukaar.supplementaries.client.cannon.CannonController;
 import net.mehvahdjukaar.supplementaries.common.block.tiles.CannonBlockTile;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -25,6 +27,9 @@ import org.valkyrienskies.core.api.ships.Ship;
  */
 @Mixin(CannonController.class)
 public abstract class CannonControllerMixin {
+
+    @Unique
+    private static final Logger vsSupCannonFix$LOGGER = LogUtils.getLogger();
 
     @Unique
     private static Vec3 vsSupCannonFix$worldCannonPos = null;
@@ -49,7 +54,8 @@ public abstract class CannonControllerMixin {
         BlockPos pos = cannon.getBlockPos();
         Ship ship = VSUtils.getShipByBlockPos(cannon.getLevel(), pos);
         if (ship != null) {
-            vsSupCannonFix$worldCannonPos = VSUtils.shipBlockPosToWorldVec3(ship, pos);
+            // 使用方块中心坐标
+            vsSupCannonFix$worldCannonPos = VSUtils.shipPosToWorldPos(ship, pos.getCenter());
         } else {
             vsSupCannonFix$worldCannonPos = pos.getCenter();
         }
@@ -65,6 +71,7 @@ public abstract class CannonControllerMixin {
             remap = false
     )
     private static Vec3 modifyCenterCannonPos(Vec3 original) {
+        vsSupCannonFix$LOGGER.info("[VsSupCannonFix] modifyCenterCannonPos called, original = {}, worldCannonPos = {}", original, vsSupCannonFix$worldCannonPos);
         if (vsSupCannonFix$worldCannonPos != null) {
             return vsSupCannonFix$worldCannonPos;
         }
@@ -101,7 +108,7 @@ public abstract class CannonControllerMixin {
         Ship ship = VSUtils.getShipByBlockPos(cannon.getLevel(), pos);
         if (ship != null) {
             // 在飞船上，使用世界坐标进行距离检查
-            Vec3 worldCannonPos = VSUtils.shipBlockPosToWorldVec3(ship, pos);
+            Vec3 worldCannonPos = VSUtils.shipPosToWorldPos(ship, pos.getCenter());
             float maxDist = 7;
             if (!cannon.isRemoved() && worldCannonPos.distanceToSqr(player.position()) < maxDist * maxDist) {
                 // 同步更新到服务器
@@ -114,6 +121,8 @@ public abstract class CannonControllerMixin {
                         CannonBlockTile.syncToServer(cannon, false, false);
                     }
                 } catch (Exception ignored) {}
+                // 取消原方法执行，防止原版的距离检查导致退出
+                ci.cancel();
                 return;
             } else {
                 vsSupCannonFix$stopControllingAndSync();
@@ -127,6 +136,7 @@ public abstract class CannonControllerMixin {
         float maxDist = 7;
         if (level.getBlockEntity(pos) == cannon && !cannon.isRemoved() &&
                 worldCannonPos.distanceToSqr(player.position()) < maxDist * maxDist) {
+            // 让原方法继续执行同步逻辑
             return;
         } else {
             vsSupCannonFix$stopControllingAndSync();

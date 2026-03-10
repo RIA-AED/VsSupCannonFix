@@ -23,6 +23,7 @@ public abstract class CannonBlockTileMixin {
     /**
      * 重定向 shootProjectile 方法中的 behavior.fire 调用
      * 将 worldPosition 和 direction 转换为世界坐标后再传递
+     * 使用 Vec3 版本的 fire 方法以实现精确坐标发射
      */
     @Redirect(
             method = "shootProjectile",
@@ -34,20 +35,26 @@ public abstract class CannonBlockTileMixin {
     )
     private boolean redirectFire(IFireItemBehavior behavior, ItemStack stack, ServerLevel level, BlockPos pos, 
                                  float fireOffset, Vec3 direction, float power, int inaccuracy, Player owner) {
-        BlockPos worldPos = pos;
+        Vec3 worldPos = pos.getCenter();
         Vec3 worldDirection = direction;
         
         Ship ship = VSUtils.getShipByBlockPos(level, pos);
         if (ship != null) {
-            // 转换位置
-            Vec3 worldVec3 = VSUtils.shipBlockPosToWorldVec3(ship, pos);
+            // 转换位置为精确的世界坐标
+            // 使用方块中心坐标进行转换
+            Vec3 shipCenterPos = pos.getCenter();
+            Vec3 worldVec3 = VSUtils.shipPosToWorldPos(ship, shipCenterPos);
             if (worldVec3 != null) {
-                worldPos = BlockPos.containing(worldVec3.x, worldVec3.y, worldVec3.z);
+                worldPos = worldVec3;
             }
             // 转换方向
             worldDirection = VSUtils.shipDirectionToWorldDirection(ship, direction);
         }
         
-        return behavior.fire(stack, level, worldPos, fireOffset, worldDirection, power, inaccuracy, owner);
+        // 应用 fireOffset
+        Vec3 firePos = worldPos.add(worldDirection.scale(fireOffset));
+        
+        // 调用 Vec3 版本的 fire 方法，实现精确坐标发射
+        return behavior.fire(stack, level, firePos, worldDirection, power, inaccuracy, owner);
     }
 }

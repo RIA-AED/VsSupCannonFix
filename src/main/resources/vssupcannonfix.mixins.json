@@ -8,7 +8,8 @@
     "CannonBlockTileMixin"
   ],
   "client": [
-    "client.CannonControllerMixin"
+    "client.CannonControllerMixin",
+    "client.CannonBlockParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1
