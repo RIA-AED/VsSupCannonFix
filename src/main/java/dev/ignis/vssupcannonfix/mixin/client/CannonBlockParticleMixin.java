@@ -19,9 +19,10 @@ public abstract class CannonBlockParticleMixin {
      * 禁用 triggerEvent 中的粒子效果
      */
     @Inject(
-            method = "triggerEvent",
+            method = "m_8133_",
             at = @At("HEAD"),
-            cancellable = true
+            cancellable = true,
+            remap = false
     )
     private void disableParticles(BlockState state, Level level, BlockPos pos, int id, int param, CallbackInfoReturnable<Boolean> cir) {
         // id 0 = 点燃效果, id 1 = 发射效果

@@ -22,6 +22,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.valkyrienskies.core.api.ships.Ship;
 
+import java.lang.reflect.Field;
+
 /**
  * 修复大炮控制器在瓦尔基里飞船上的坐标问题
  */
@@ -71,7 +73,6 @@ public abstract class CannonControllerMixin {
             remap = false
     )
     private static Vec3 modifyCenterCannonPos(Vec3 original) {
-        vsSupCannonFix$LOGGER.info("[VsSupCannonFix] modifyCenterCannonPos called, original = {}, worldCannonPos = {}", original, vsSupCannonFix$worldCannonPos);
         if (vsSupCannonFix$worldCannonPos != null) {
             return vsSupCannonFix$worldCannonPos;
         }
